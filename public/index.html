@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guild Storage Uploader</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f9f9f9;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    .card {
+        background-color: #ffffff;
+        border-radius: 12px;
+        padding: 40px 30px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        max-width: 450px;
+        width: 100%;
+    }
+
+    h2 {
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    p {
+        color: #666;
+        font-size: 0.95rem;
+        margin-bottom: 30px;
+    }
+
+    .upload-area {
+        border: 2px dashed #ccc;
+        border-radius: 10px;
+        padding: 40px 20px;
+        color: #999;
+        transition: border-color 0.3s, background 0.3s;
+        cursor: pointer;
+    }
+
+    .upload-area.dragover {
+        border-color: #007bff;
+        background-color: #f0f8ff;
+        color: #333;
+    }
+
+    img.preview {
+        max-width: 100%;
+        max-height: 200px;
+        margin-top: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Paste Item Image</h2>
+    <p>Press Ctrl+V or right-click → Paste your screenshot here.</p>
+    <div class="upload-area" id="uploadArea">
+        Paste your screenshot here
+    </div>
+</div>
+
+<script>
+    const uploadArea = document.getElementById('uploadArea');
+
+    async function sendToServer(imageFile, trait) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+        formData.append('trait', trait);
+
+        try {
+            const response = await fetch('http://localhost:5000/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            alert("Item sent to Discord!\n" + JSON.stringify(data, null, 2));
+        } catch (err) {
+            console.error(err);
+            alert("Failed to send item to server.");
+        }
+    }
+
+    function handleImage(file) {
+        // Preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const existing = document.querySelector('.preview');
+            if (existing) existing.remove();
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.classList.add('preview');
+            uploadArea.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+
+        // Prompt for trait
+        const trait = prompt("Enter the item's trait:");
+        if (!trait) return alert("You must enter a trait!");
+
+        // Send to server
+        sendToServer(file, trait);
+    }
+
+    document.addEventListener('paste', (event) => {
+        const items = event.clipboardData.items;
+        if (!items) return;
+
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") !== -1) {
+                handleImage(items[i].getAsFile());
+                break;
+            }
+        }
+    });
+
+    // Optional: Drag & drop support
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith("image")) {
+            handleImage(file);
+        }
+        uploadArea.classList.remove('dragover');
+    });
+
+</script>
+
+</body>
+</html>
